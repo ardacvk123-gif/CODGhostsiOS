@@ -11,7 +11,9 @@ void StartInputScript();  // input_script.cpp
 class CodghostsApp : public rex::app::TitleApp {
  public:
   CodghostsApp() : TitleApp("codghosts", kPPCImageConfig) {
-    codghosts::PreferSynchronousShaderCompilation();
+    // CODGHOSTS_BACKGROUND_SHADERS=1 or 0 stands for the switch in the iOS app's settings.
+    const char* background = std::getenv("CODGHOSTS_BACKGROUND_SHADERS");
+    codghosts::ConfigureShaders(background ? *background == '1' : codghosts::kBackgroundByDefault);
   }
 
  protected:
