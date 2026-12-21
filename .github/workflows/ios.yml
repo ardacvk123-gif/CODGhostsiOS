@@ -3,7 +3,6 @@ on: [workflow_dispatch]
 jobs:
   build:
     runs-on: macos-latest
-    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
       - run: bash build.sh
