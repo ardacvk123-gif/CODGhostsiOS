@@ -12,10 +12,10 @@ jobs:
           mkdir -p local/deps discs local/disc2_out
           API="https://api.""github.com"
           GH="https://""github.com"
-          curl -s "$API/repos/rexglue/rexglue-sdk/releases/tags/v0.13.1" | python3 -c "import sys,json,urllib.request; u=[a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if 'macos' in a['name'].lower() and a['name'].endswith('.tar.gz')][0]; urllib.request.urlretrieve(u, 'local/deps/rex.tgz')"
-          mkdir -p local/rexglue-sdk && tar -xzf local/deps/rex.tgz -C local/rexglue-sdk --strip-components=1
-          curl -s "$API/repos/KhronosGroup/MoltenVK/releases/tags/v1.4.2" | python3 -c "import sys,json,urllib.request; u=[a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('.tar') or a['name'].endswith('.tar.gz')][0]; urllib.request.urlretrieve(u, 'local/deps/mvk.tar')"
-          tar -xf local/deps/mvk.tar -C local/deps
+                    GH_TOKEN="${{ github.token }}" gh release download v0.13.1 -R rexglue/rexglue-sdk -p "*macos*.tar.gz" -D local/deps
+          mkdir -p local/rexglue-sdk && tar -xzf local/deps/*macos*.tar.gz -C local/rexglue-sdk --strip-components=1
+          GH_TOKEN="${{ github.token }}" gh release download v1.4.2 -R KhronosGroup/MoltenVK -p "MoltenVK*.tar*" -D local/deps
+          tar -xf local/deps/MoltenVK*.tar* -C local/deps
           python3 -m gdown "${{ secrets.DISC1_URL }}" -O discs/disc1.iso
           python3 -m gdown "${{ secrets.DISC2_URL }}" -O discs/disc2.iso
           python3 stage.py discs/disc1.iso
