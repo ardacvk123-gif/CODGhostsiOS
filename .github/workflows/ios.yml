@@ -6,34 +6,8 @@ jobs:
     timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          brew install ninja cmake
-          python3 -m pip install -q --break-system-packages gdown
-          mkdir -p local/deps discs local/disc2_out
-          API="https://api.""github.com"
-          GH="https://""github.com"
-                 GH_TOKEN="${{ github.token }}" gh release download v0.13.1 -R rexglue/rexglue-sdk -p "*mac*" -D local/deps
-       mkdir -p local/rexglue-sdk && unzip -q local/deps/*mac*.zip -d local/rexglue-sdk
-          GH_TOKEN="${{ github.token }}" gh release download v1.4.2 -R KhronosGroup/MoltenVK -p "MoltenVK*.tar*" -D local/deps
-          tar -xf local/deps/MoltenVK*.tar* -C local/deps
-          python3 -m gdown "${{ secrets.DISC1_URL }}" -O discs/disc1.iso
-          python3 -m gdown "${{ secrets.DISC2_URL }}" -O discs/disc2.iso
-          python3 stage.py discs/disc1.iso
-          python3 tools/extract_install_content.py discs/disc2.iso local/disc2_out
-          rm -rf discs
-          cd local && "$GITHUB_WORKSPACE/local/rexglue-sdk/bin/rexglue" codegen codghosts_manifest.toml
-          cd "$GITHUB_WORKSPACE"
-          git clone --branch v0.13.1 --recurse-submodules "$GH/rexglue/rexglue-sdk.git" local/rexglue-source
-          for p in runtime-patches/*.patch; do git -C local/rexglue-source apply "$PWD/$p"; done
-          cmake -S local/rexglue-source -B local/rex-out -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64
-          cmake --build local/rex-out
-          mkdir -p out/Payload
-          cmake -S ios-app -B out/app -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DREXGLUE_SDK="$PWD/local/rexglue-sdk" -DREXGLUE_IOS_SOURCE="$PWD/local/rexglue-source"
-          cmake --build out/app
-          cp -R out/app/*.app out/Payload/ && cd out && zip -qry codghosts.ipa Payload
-      - uses: actions/upload-artifact@v4
-        with:
-          name: codghosts-out
-          path: |
-            out/codghosts.ipa
-            local/disc2_out/*
+      - run: bash build.sh
+        env:
+          DISC1_URL: ${{ secrets.DISC1_URL }}
+          DISC2_URL: ${{ secrets.DISC2_URL }}
+          GH_TOKEN: ${{ github.token }}
