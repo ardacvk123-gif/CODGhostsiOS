@@ -1,21 +1,39 @@
 name: Build COD Ghosts iOS
-on:
-  workflow_dispatch:
+on: [workflow_dispatch]
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 340
     steps:
       - uses: actions/checkout@v4
-      - name: Setup tools and disks
-        env:
-          DISC1: ${{ secrets.DISC1_URL }}
-          DISC2: ${{ secrets.DISC2_URL }}
-        run: |
+      - run: |
           brew install ninja cmake
-          python3 -m pip install --user --break-system-packages -q gdown
-          mkdir -p discs local/disc2_out
-          python3 -m gdown "$DISC1" -O discs/disc1.iso
-          python3 -m gdown "$DISC2" -O discs/disc2.iso
+          python3 -m pip install -q --break-system-packages gdown
+          mkdir -p local/deps discs local/disc2_out
+          API="https://api.""github.com"
+          GH="https://""github.com"
+          curl -s "$API/repos/rexglue/rexglue-sdk/releases/tags/v0.13.1" | python3 -c "import sys,json,urllib.request; u=[a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if 'macos' in a['name'].lower() and a['name'].endswith('.tar.gz')][0]; urllib.request.urlretrieve(u, 'local/deps/rex.tgz')"
+          mkdir -p local/rexglue-sdk && tar -xzf local/deps/rex.tgz -C local/rexglue-sdk --strip-components=1
+          curl -s "$API/repos/KhronosGroup/MoltenVK/releases/tags/v1.4.2" | python3 -c "import sys,json,urllib.request; u=[a['browser_download_url'] for a in json.load(sys.stdin)['assets'] if a['name'].endswith('.tar') or a['name'].endswith('.tar.gz')][0]; urllib.request.urlretrieve(u, 'local/deps/mvk.tar')"
+          tar -xf local/deps/mvk.tar -C local/deps
+          python3 -m gdown "${{ secrets.DISC1_URL }}" -O discs/disc1.iso
+          python3 -m gdown "${{ secrets.DISC2_URL }}" -O discs/disc2.iso
           python3 stage.py discs/disc1.iso
           python3 tools/extract_install_content.py discs/disc2.iso local/disc2_out
           rm -rf discs
+          cd local && "$GITHUB_WORKSPACE/local/rexglue-sdk/bin/rexglue" codegen codghosts_manifest.toml
+          cd "$GITHUB_WORKSPACE"
+          git clone --branch v0.13.1 --recurse-submodules "$GH/rexglue/rexglue-sdk.git" local/rexglue-source
+          for p in runtime-patches/*.patch; do git -C local/rexglue-source apply "$PWD/$p"; done
+          cmake -S local/rexglue-source -B local/rex-out -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64
+          cmake --build local/rex-out
+          mkdir -p out/Payload
+          cmake -S ios-app -B out/app -G Ninja -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DREXGLUE_SDK="$PWD/local/rexglue-sdk" -DREXGLUE_IOS_SOURCE="$PWD/local/rexglue-source"
+          cmake --build out/app
+          cp -R out/app/*.app out/Payload/ && cd out && zip -qry codghosts.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: codghosts-out
+          path: |
+            out/codghosts.ipa
+            local/disc2_out/*
