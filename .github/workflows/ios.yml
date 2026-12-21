@@ -12,8 +12,8 @@ jobs:
           mkdir -p local/deps discs local/disc2_out
           API="https://api.""github.com"
           GH="https://""github.com"
-                    GH_TOKEN="${{ github.token }}" gh release download v0.13.1 -R rexglue/rexglue-sdk -p "*macos*.tar.gz" -D local/deps
-          mkdir -p local/rexglue-sdk && tar -xzf local/deps/*macos*.tar.gz -C local/rexglue-sdk --strip-components=1
+                 GH_TOKEN="${{ github.token }}" gh release download v0.13.1 -R rexglue/rexglue-sdk -p "*mac*" -D local/deps
+       mkdir -p local/rexglue-sdk && unzip -q local/deps/*mac*.zip -d local/rexglue-sdk
           GH_TOKEN="${{ github.token }}" gh release download v1.4.2 -R KhronosGroup/MoltenVK -p "MoltenVK*.tar*" -D local/deps
           tar -xf local/deps/MoltenVK*.tar* -C local/deps
           python3 -m gdown "${{ secrets.DISC1_URL }}" -O discs/disc1.iso
