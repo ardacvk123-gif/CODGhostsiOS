@@ -1,0 +1,21 @@
+name: Build COD Ghosts iOS
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup tools and disks
+        env:
+          DISC1: ${{ secrets.DISC1_URL }}
+          DISC2: ${{ secrets.DISC2_URL }}
+        run: |
+          brew install ninja cmake
+          python3 -m pip install --user --break-system-packages -q gdown
+          mkdir -p discs local/disc2_out
+          python3 -m gdown "$DISC1" -O discs/disc1.iso
+          python3 -m gdown "$DISC2" -O discs/disc2.iso
+          python3 stage.py discs/disc1.iso
+          python3 tools/extract_install_content.py discs/disc2.iso local/disc2_out
+          rm -rf discs
